@@ -1,0 +1,93 @@
+"""The audit trail itself: hash chained, queryable, exportable.
+
+Each record links to the hash of the one before it. Editing or deleting a
+record in the middle breaks verification for everything after it, which is
+the property that makes an audit trail evidence rather than decoration.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+
+from .events import AuditEvent
+from .sinks import JsonlSink, Sink
+
+
+@dataclass
+class StoredRecord:
+    seq: int
+    timestamp: str
+    kind: str
+    actor: str
+    action: str
+    resource: str
+    outcome: str
+    trace_id: str
+    detail: dict
+    prev_hash: str
+    record_hash: str
+
+
+def _hash(payload: dict) -> str:
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+
+class AuditTrail:
+    def __init__(self, sink: Sink | None = None) -> None:
+        self.sink = sink
+        self._records: list[StoredRecord] = []
+
+    def log(self, event: AuditEvent) -> StoredRecord:
+        prev_hash = self._records[-1].record_hash if self._records else "GENESIS"
+        payload = {
+            "seq": len(self._records),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "kind": event.kind.value,
+            "actor": event.actor,
+            "action": event.action,
+            "resource": event.resource,
+            "outcome": event.outcome,
+            "trace_id": event.trace_id,
+            "detail": event.detail,
+            "prev_hash": prev_hash,
+        }
+        record = StoredRecord(**payload, record_hash=_hash(payload))
+        self._records.append(record)
+        if self.sink is not None:
+            self.sink.write(asdict(record))
+        return record
+
+    def verify(self) -> bool:
+        prev = "GENESIS"
+        for record in self._records:
+            if record.prev_hash != prev:
+                return False
+            payload = asdict(record)
+            expected = payload.pop("record_hash")
+            if _hash(payload) != expected:
+                return False
+            prev = record.record_hash
+        return True
+
+    def by_trace(self, trace_id: str) -> list[StoredRecord]:
+        return [r for r in self._records if r.trace_id == trace_id]
+
+    def by_actor(self, actor: str) -> list[StoredRecord]:
+        return [r for r in self._records if r.actor == actor]
+
+    def failures(self) -> list[StoredRecord]:
+        return [r for r in self._records if r.outcome != "success"]
+
+    def __len__(self) -> int:
+        return len(self._records)
+
+
+def load_jsonl(path: str) -> list[dict]:
+    with open(path, encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+__all__ = ["AuditTrail", "StoredRecord", "load_jsonl", "JsonlSink"]
