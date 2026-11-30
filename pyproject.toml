@@ -10,5 +10,8 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 
+[project.scripts]
+agent-audit-verify = "agent_audit_log.verify:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
