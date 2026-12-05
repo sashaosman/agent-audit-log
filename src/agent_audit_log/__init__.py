@@ -3,6 +3,7 @@
 from .events import AuditEvent, EventKind
 from .sinks import JsonlSink, MemorySink
 from .trail import AuditTrail, StoredRecord, load_jsonl
+from .verify import verify_rows
 
 __all__ = [
     "AuditEvent",
@@ -12,4 +13,5 @@ __all__ = [
     "MemorySink",
     "StoredRecord",
     "load_jsonl",
+    "verify_rows",
 ]
