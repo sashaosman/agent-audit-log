@@ -1,0 +1,65 @@
+Metadata-Version: 2.4
+Name: agent-audit-log
+Version: 0.1.0
+Summary: Tamper evident, hash chained audit trails for AI agent systems.
+License: MIT
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+
+# Agent Audit Log
+
+Tamper evident audit trails for AI agent systems.
+
+When an agent takes an action in production, someone eventually asks three
+questions: what happened, who authorized it, and can you prove the record
+was not edited afterwards. Most agent frameworks answer the first question
+with a log line and cannot answer the third at all.
+
+This library keeps a hash chained trail. Every record links to the hash of
+the record before it, so editing or deleting anything in the middle breaks
+verification for the whole chain after it. The trail is the evidence, not a
+summary of the evidence.
+
+## Features
+
+- Structured events for tool calls, model calls, decisions, data access,
+  handoffs, and errors
+- Hash chained records with one call verification
+- Trace based queries, so one agent run reads as one story
+- JSON Lines sink that drops into any existing log pipeline
+- Memory sink for tests
+
+## Quick start
+
+```python
+from agent_audit_log import AuditEvent, AuditTrail, EventKind, JsonlSink
+
+trail = AuditTrail(sink=JsonlSink("audit.jsonl"))
+trail.log(AuditEvent(
+    kind=EventKind.TOOL_CALL,
+    actor="support-agent",
+    action="lookup_customer",
+    resource="db/customers/123",
+    trace_id="run-42",
+))
+
+assert trail.verify()
+print(trail.by_trace("run-42"))
+```
+
+## Why hash chaining
+
+Compliance reviews in regulated industries do not accept "the logs say so"
+when the team being reviewed also controls the logs. A chain makes silent
+edits detectable without needing a separate trusted system on day one. It is
+a small mechanism that changes the conversation with auditors completely.
+
+## Tests
+
+```bash
+pip install -e . && pytest
+```
+
+## License
+
+MIT

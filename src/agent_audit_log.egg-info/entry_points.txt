@@ -1,0 +1,2 @@
+[console_scripts]
+agent-audit-verify = agent_audit_log.verify:main

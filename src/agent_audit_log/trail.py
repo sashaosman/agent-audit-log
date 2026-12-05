@@ -12,7 +12,7 @@ import json
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 
-from .events import AuditEvent
+from .events import AuditEvent, EventKind
 from .sinks import JsonlSink, Sink
 
 
@@ -77,6 +77,12 @@ class AuditTrail:
 
     def by_actor(self, actor: str) -> list[StoredRecord]:
         return [r for r in self._records if r.actor == actor]
+
+    def by_kind(self, kind: EventKind | str) -> list[StoredRecord]:
+        # accept the enum or its plain string value; audit exports and
+        # ad hoc scripts tend to have the string
+        value = kind.value if isinstance(kind, EventKind) else kind
+        return [r for r in self._records if r.kind == value]
 
     def failures(self) -> list[StoredRecord]:
         return [r for r in self._records if r.outcome != "success"]
