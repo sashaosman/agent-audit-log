@@ -17,7 +17,10 @@ summary of the evidence.
 - Structured events for tool calls, model calls, decisions, data access,
   handoffs, and errors
 - Hash chained records with one call verification
-- Trace based queries, so one agent run reads as one story
+- Trace based queries, so one agent run reads as one story, plus queries
+  by actor and by event kind (`by_kind` takes the enum or its string value)
+- Offline verification of exported trails with `verify_rows`, which names
+  the first record where the chain breaks
 - JSON Lines sink that drops into any existing log pipeline
 - Memory sink for tests
 
