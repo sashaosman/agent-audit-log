@@ -10,5 +10,7 @@ src/agent_audit_log.egg-info/SOURCES.txt
 src/agent_audit_log.egg-info/dependency_links.txt
 src/agent_audit_log.egg-info/entry_points.txt
 src/agent_audit_log.egg-info/top_level.txt
+tests/test_export.py
+tests/test_queries.py
 tests/test_trail.py
 tests/test_verify.py

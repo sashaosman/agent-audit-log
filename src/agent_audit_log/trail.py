@@ -87,6 +87,20 @@ class AuditTrail:
     def failures(self) -> list[StoredRecord]:
         return [r for r in self._records if r.outcome != "success"]
 
+    def export_jsonl(self, path: str, records: list[StoredRecord] | None = None) -> int:
+        # write the trail (or a filtered slice of it) back out as JSONL, in
+        # the same shape JsonlSink produces, so load_jsonl and verify_rows
+        # can read it straight back. returns how many records were written.
+        from pathlib import Path
+
+        rows = self._records if records is None else records
+        out = Path(path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open("w", encoding="utf-8") as fh:
+            for record in rows:
+                fh.write(json.dumps(asdict(record), sort_keys=True) + "\n")
+        return len(rows)
+
     def __len__(self) -> int:
         return len(self._records)
 
