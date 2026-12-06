@@ -21,7 +21,9 @@ summary of the evidence.
   by actor and by event kind (`by_kind` takes the enum or its string value)
 - Offline verification of exported trails with `verify_rows`, which names
   the first record where the chain breaks
-- JSON Lines sink that drops into any existing log pipeline
+- JSON Lines sink that drops into any existing log pipeline, plus
+  `export_jsonl` to write a trail (or a filtered slice of it, say just the
+  failures) back out to a file that `verify_rows` can check later
 - Memory sink for tests
 
 ## Quick start
