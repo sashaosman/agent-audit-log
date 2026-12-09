@@ -31,6 +31,16 @@ class StoredRecord:
     record_hash: str
 
 
+def _as_utc(value):
+    from datetime import datetime, timezone
+
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value
+
+
 def _hash(payload: dict) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
@@ -87,13 +97,33 @@ class AuditTrail:
     def failures(self) -> list[StoredRecord]:
         return [r for r in self._records if r.outcome != "success"]
 
-    def export_jsonl(self, path: str, records: list[StoredRecord] | None = None) -> int:
+    def between(self, start, end) -> list[StoredRecord]:
+        """Records at or between two timestamps, inclusive on both ends.
+
+        Incident reviews start from a clock, not a trace id. Accepts
+        datetimes or ISO strings; naive datetimes are read as UTC, which
+        matches how the timestamps are stored.
+        """
+        lo = _as_utc(start)
+        hi = _as_utc(end)
+        return [r for r in self._records if lo <= _as_utc(r.timestamp) <= hi]
+
+    def export_jsonl(
+        self,
+        path: str,
+        records: list[StoredRecord] | None = None,
+        outcome: str | None = None,
+    ) -> int:
         # write the trail (or a filtered slice of it) back out as JSONL, in
         # the same shape JsonlSink produces, so load_jsonl and verify_rows
         # can read it straight back. returns how many records were written.
+        # outcome="failed" is the common ask (give me the failures), so it
+        # should not need a hand built slice first.
         from pathlib import Path
 
         rows = self._records if records is None else records
+        if outcome is not None:
+            rows = [r for r in rows if r.outcome == outcome]
         out = Path(path)
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w", encoding="utf-8") as fh:
