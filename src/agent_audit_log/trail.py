@@ -131,6 +131,21 @@ class AuditTrail:
                 fh.write(json.dumps(asdict(record), sort_keys=True) + "\n")
         return len(rows)
 
+    @classmethod
+    def from_jsonl(cls, path: str) -> "AuditTrail":
+        """Rebuild a trail from an exported JSONL file.
+
+        The rows already carry their hashes, so this does not re-log
+        them (that would rewrite history with new timestamps). It loads
+        them as stored and verifies the chain before handing the trail
+        back; a file that does not verify raises ValueError.
+        """
+        trail = cls()
+        trail._records = [StoredRecord(**row) for row in load_jsonl(path)]
+        if not trail.verify():
+            raise ValueError("jsonl trail failed hash chain verification")
+        return trail
+
     def __len__(self) -> int:
         return len(self._records)
 
