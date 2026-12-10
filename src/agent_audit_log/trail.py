@@ -131,6 +131,24 @@ class AuditTrail:
                 fh.write(json.dumps(asdict(record), sort_keys=True) + "\n")
         return len(rows)
 
+    def counts(self) -> dict:
+        """Record counts by kind and by outcome.
+
+        The first cut in any review: what kind of work is this agent
+        doing, and how much of it is failing. Sorted keys, same reason
+        as everywhere else here, summaries should diff cleanly.
+        """
+        by_kind: dict[str, int] = {}
+        by_outcome: dict[str, int] = {}
+        for record in self._records:
+            by_kind[record.kind] = by_kind.get(record.kind, 0) + 1
+            by_outcome[record.outcome] = by_outcome.get(record.outcome, 0) + 1
+        return {
+            "total": len(self._records),
+            "by_kind": dict(sorted(by_kind.items())),
+            "by_outcome": dict(sorted(by_outcome.items())),
+        }
+
     @classmethod
     def from_jsonl(cls, path: str) -> "AuditTrail":
         """Rebuild a trail from an exported JSONL file.
