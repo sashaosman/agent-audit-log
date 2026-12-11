@@ -18,12 +18,14 @@ summary of the evidence.
   handoffs, and errors
 - Hash chained records with one call verification
 - Trace based queries, so one agent run reads as one story, plus queries
-  by actor and by event kind (`by_kind` takes the enum or its string value)
+  by actor, by resource, and by event kind (`by_kind` takes the enum or
+  its string value)
 - Offline verification of exported trails with `verify_rows`, which names
   the first record where the chain breaks
 - JSON Lines sink that drops into any existing log pipeline, plus
   `export_jsonl` to write a trail (or a filtered slice of it, say just the
-  failures) back out to a file that `verify_rows` can check later
+  failures, or just one kind of record) back out to a file that
+  `verify_rows` can check later
 - Memory sink for tests
 
 ## Quick start

@@ -94,6 +94,14 @@ class AuditTrail:
         value = kind.value if isinstance(kind, EventKind) else kind
         return [r for r in self._records if r.kind == value]
 
+    def by_resource(self, resource: str) -> list[StoredRecord]:
+        """Everything that touched one resource, whichever agent did it.
+
+        The resource side of by_actor: when a customer record looks
+        wrong, the question is who and what touched it, in order.
+        """
+        return [r for r in self._records if r.resource == resource]
+
     def failures(self) -> list[StoredRecord]:
         return [r for r in self._records if r.outcome != "success"]
 
@@ -113,17 +121,22 @@ class AuditTrail:
         path: str,
         records: list[StoredRecord] | None = None,
         outcome: str | None = None,
+        kind: EventKind | str | None = None,
     ) -> int:
         # write the trail (or a filtered slice of it) back out as JSONL, in
         # the same shape JsonlSink produces, so load_jsonl and verify_rows
         # can read it straight back. returns how many records were written.
         # outcome="failed" is the common ask (give me the failures), so it
-        # should not need a hand built slice first.
+        # should not need a hand built slice first. kind works the same
+        # way: hand someone just the tool calls, or just the errors.
         from pathlib import Path
 
         rows = self._records if records is None else records
         if outcome is not None:
             rows = [r for r in rows if r.outcome == outcome]
+        if kind is not None:
+            wanted = kind.value if isinstance(kind, EventKind) else kind
+            rows = [r for r in rows if r.kind == wanted]
         out = Path(path)
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w", encoding="utf-8") as fh:
