@@ -30,7 +30,17 @@ def main(argv: list[str] | None = None) -> int:
     if len(args) != 1:
         print("usage: agent-audit-verify <audit.jsonl>", file=sys.stderr)
         return 2
-    rows = load_jsonl(args[0])
+    try:
+        rows = load_jsonl(args[0])
+    except FileNotFoundError:
+        print(f"error: no such file: {args[0]}", file=sys.stderr)
+        return 2
+    except Exception as exc:  # unreadable or malformed jsonl
+        print(f"error: could not read {args[0]}: {exc}", file=sys.stderr)
+        return 2
+    if not rows:
+        print("OK: 0 records, nothing to verify")
+        return 0
     ok, bad_seq = verify_rows(rows)
     if ok:
         print(f"OK: {len(rows)} records, chain intact")

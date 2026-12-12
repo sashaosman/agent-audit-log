@@ -177,6 +177,20 @@ class AuditTrail:
             raise ValueError("jsonl trail failed hash chain verification")
         return trail
 
+    def merged_records(self, other: "AuditTrail") -> list[StoredRecord]:
+        """Both trails' records in timestamp order, for reading.
+
+        Two services writing separate trails is normal; an incident
+        review still needs one timeline. This is a reading view only:
+        the two chains stay separate, so verify each trail on its own
+        before merging, and do not treat the merged list as a chain.
+        Neither trail is changed.
+        """
+        return sorted(
+            [*self._records, *other._records],
+            key=lambda r: (_as_utc(r.timestamp), r.seq),
+        )
+
     def __len__(self) -> int:
         return len(self._records)
 
