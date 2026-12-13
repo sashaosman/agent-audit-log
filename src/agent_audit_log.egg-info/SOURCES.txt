@@ -13,6 +13,7 @@ src/agent_audit_log.egg-info/top_level.txt
 tests/test_counts.py
 tests/test_export.py
 tests/test_export_by_kind.py
+tests/test_merge_and_cli.py
 tests/test_queries.py
 tests/test_reload.py
 tests/test_resource_query.py

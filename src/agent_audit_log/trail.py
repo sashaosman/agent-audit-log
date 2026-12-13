@@ -191,6 +191,18 @@ class AuditTrail:
             key=lambda r: (_as_utc(r.timestamp), r.seq),
         )
 
+    def merged_by_actor(
+        self, other: "AuditTrail", actor: str
+    ) -> list[StoredRecord]:
+        """Merged timeline for just one actor, across both trails.
+
+        merged_records gives the whole incident timeline, but the
+        follow up question is usually narrower: what did this one
+        agent do, in order, across both services. Filtering after the
+        merge keeps the ordering rule in one place.
+        """
+        return [r for r in self.merged_records(other) if r.actor == actor]
+
     def __len__(self) -> int:
         return len(self._records)
 
