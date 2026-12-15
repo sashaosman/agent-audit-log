@@ -122,13 +122,16 @@ class AuditTrail:
         records: list[StoredRecord] | None = None,
         outcome: str | None = None,
         kind: EventKind | str | None = None,
+        actor: str | None = None,
     ) -> int:
         # write the trail (or a filtered slice of it) back out as JSONL, in
         # the same shape JsonlSink produces, so load_jsonl and verify_rows
         # can read it straight back. returns how many records were written.
         # outcome="failed" is the common ask (give me the failures), so it
         # should not need a hand built slice first. kind works the same
-        # way: hand someone just the tool calls, or just the errors.
+        # way: hand someone just the tool calls, or just the errors. actor
+        # completes the set: hand someone just one agent's slice, which is
+        # the cut a per agent review actually asks for.
         from pathlib import Path
 
         rows = self._records if records is None else records
@@ -137,6 +140,8 @@ class AuditTrail:
         if kind is not None:
             wanted = kind.value if isinstance(kind, EventKind) else kind
             rows = [r for r in rows if r.kind == wanted]
+        if actor is not None:
+            rows = [r for r in rows if r.actor == actor]
         out = Path(path)
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w", encoding="utf-8") as fh:
