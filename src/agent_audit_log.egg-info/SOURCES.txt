@@ -15,6 +15,7 @@ tests/test_export.py
 tests/test_export_by_kind.py
 tests/test_merge_and_cli.py
 tests/test_merged_by_actor.py
+tests/test_merged_export.py
 tests/test_queries.py
 tests/test_reload.py
 tests/test_resource_query.py

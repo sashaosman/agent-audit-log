@@ -162,6 +162,24 @@ class AuditTrail:
             "by_outcome": dict(sorted(by_outcome.items())),
         }
 
+    def counts_by_actor(self) -> dict:
+        """Outcome counts split out per actor.
+
+        counts() gives the shape of the whole trail. This says who
+        produced it: one actor failing half its calls looks very
+        different from every actor failing once, and the totals alone
+        cannot tell those apart. Sorted at both levels so two runs
+        diff cleanly.
+        """
+        per_actor: dict[str, dict[str, int]] = {}
+        for record in self._records:
+            bucket = per_actor.setdefault(record.actor, {})
+            bucket[record.outcome] = bucket.get(record.outcome, 0) + 1
+        return {
+            actor: dict(sorted(outcomes.items()))
+            for actor, outcomes in sorted(per_actor.items())
+        }
+
     @classmethod
     def from_jsonl(cls, path: str) -> "AuditTrail":
         """Rebuild a trail from an exported JSONL file.
