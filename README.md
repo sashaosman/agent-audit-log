@@ -24,8 +24,8 @@ summary of the evidence.
   the first record where the chain breaks
 - JSON Lines sink that drops into any existing log pipeline, plus
   `export_jsonl` to write a trail (or a filtered slice of it, say just the
-  failures, or just one kind of record) back out to a file that
-  `verify_rows` can check later
+  failures, just one kind of record, or just one actor's records) back out
+  to a file that `verify_rows` can check later
 - Memory sink for tests
 
 ## Quick start
