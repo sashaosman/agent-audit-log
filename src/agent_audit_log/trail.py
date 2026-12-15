@@ -226,7 +226,9 @@ class AuditTrail:
         """
         return [r for r in self.merged_records(other) if r.actor == actor]
 
-    def export_merged_jsonl(self, other: "AuditTrail", path: str) -> int:
+    def export_merged_jsonl(
+        self, other: "AuditTrail", path: str, actor: str | None = None
+    ) -> int:
         """Write the merged view of two trails out as one JSONL file.
 
         merged_records is handy in memory, but an incident review
@@ -234,10 +236,17 @@ class AuditTrail:
         same shape as export_jsonl, so load_jsonl reads it back. The
         two chains still verify separately; this file is a timeline,
         not a new chain. Returns how many records were written.
+
+        Pass actor to hand someone just one agent's slice of the
+        merged timeline, which is the cut a per agent review of an
+        incident actually asks for; it filters the merged rows, so
+        the ordering rule stays in merged_records.
         """
         from pathlib import Path
 
         rows = self.merged_records(other)
+        if actor is not None:
+            rows = [r for r in rows if r.actor == actor]
         out = Path(path)
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w", encoding="utf-8") as fh:
