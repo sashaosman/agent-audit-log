@@ -226,6 +226,20 @@ class AuditTrail:
         """
         return [r for r in self.merged_records(other) if r.actor == actor]
 
+    def merged_by_kind(
+        self, other: "AuditTrail", kind: EventKind | str
+    ) -> list[StoredRecord]:
+        """Merged timeline for just one kind of event, across both trails.
+
+        merged_by_actor cuts the merged view by who. This is the
+        same cut by what: during an incident you often want only the
+        tool calls, or only the errors, from both services at once.
+        Accepts the enum or its string value, like by_kind. Filtering
+        after the merge keeps the ordering rule in one place.
+        """
+        wanted = kind.value if isinstance(kind, EventKind) else kind
+        return [r for r in self.merged_records(other) if r.kind == wanted]
+
     def export_merged_jsonl(
         self, other: "AuditTrail", path: str, actor: str | None = None
     ) -> int:
