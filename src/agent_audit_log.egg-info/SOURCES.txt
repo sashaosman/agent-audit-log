@@ -9,6 +9,7 @@ src/agent_audit_log.egg-info/PKG-INFO
 src/agent_audit_log.egg-info/SOURCES.txt
 src/agent_audit_log.egg-info/dependency_links.txt
 src/agent_audit_log.egg-info/entry_points.txt
+src/agent_audit_log.egg-info/requires.txt
 src/agent_audit_log.egg-info/top_level.txt
 tests/test_counts.py
 tests/test_counts_by_actor.py
@@ -17,6 +18,7 @@ tests/test_export_by_actor.py
 tests/test_export_by_kind.py
 tests/test_merge_and_cli.py
 tests/test_merged_by_actor.py
+tests/test_merged_by_kind.py
 tests/test_merged_export.py
 tests/test_merged_export_by_actor.py
 tests/test_queries.py

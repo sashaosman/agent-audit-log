@@ -240,6 +240,19 @@ class AuditTrail:
         wanted = kind.value if isinstance(kind, EventKind) else kind
         return [r for r in self.merged_records(other) if r.kind == wanted]
 
+    def merged_by_resource(
+        self, other: "AuditTrail", resource: str
+    ) -> list[StoredRecord]:
+        """Merged timeline for just one resource, across both trails.
+
+        by_resource answers this for one trail; an incident usually
+        spans two services, so the same question needs the merged
+        view. Everything that touched the record, whoever did it, in
+        timestamp order. Filtering after the merge keeps the ordering
+        rule in one place.
+        """
+        return [r for r in self.merged_records(other) if r.resource == resource]
+
     def export_merged_jsonl(
         self, other: "AuditTrail", path: str, actor: str | None = None
     ) -> int:

@@ -5,6 +5,8 @@ Summary: Tamper evident, hash chained audit trails for AI agent systems.
 License: MIT
 Requires-Python: >=3.10
 Description-Content-Type: text/markdown
+Provides-Extra: dev
+Requires-Dist: pytest>=8; extra == "dev"
 
 # Agent Audit Log
 
