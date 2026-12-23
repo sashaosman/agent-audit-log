@@ -254,7 +254,11 @@ class AuditTrail:
         return [r for r in self.merged_records(other) if r.resource == resource]
 
     def export_merged_jsonl(
-        self, other: "AuditTrail", path: str, actor: str | None = None
+        self,
+        other: "AuditTrail",
+        path: str,
+        actor: str | None = None,
+        resource: str | None = None,
     ) -> int:
         """Write the merged view of two trails out as one JSONL file.
 
@@ -267,13 +271,17 @@ class AuditTrail:
         Pass actor to hand someone just one agent's slice of the
         merged timeline, which is the cut a per agent review of an
         incident actually asks for; it filters the merged rows, so
-        the ordering rule stays in merged_records.
+        the ordering rule stays in merged_records. Pass resource for
+        the same idea by record instead: everything that touched one
+        resource across both services. The two filters compose.
         """
         from pathlib import Path
 
         rows = self.merged_records(other)
         if actor is not None:
             rows = [r for r in rows if r.actor == actor]
+        if resource is not None:
+            rows = [r for r in rows if r.resource == resource]
         out = Path(path)
         out.parent.mkdir(parents=True, exist_ok=True)
         with out.open("w", encoding="utf-8") as fh:
