@@ -22,6 +22,7 @@ tests/test_merged_by_kind.py
 tests/test_merged_by_resource.py
 tests/test_merged_export.py
 tests/test_merged_export_by_actor.py
+tests/test_merged_export_by_resource.py
 tests/test_queries.py
 tests/test_reload.py
 tests/test_resource_query.py

@@ -240,6 +240,18 @@ class AuditTrail:
         wanted = kind.value if isinstance(kind, EventKind) else kind
         return [r for r in self.merged_records(other) if r.kind == wanted]
 
+    def merged_by_outcome(
+        self, other: "AuditTrail", outcome: str
+    ) -> list[StoredRecord]:
+        """Merged timeline for just one outcome, across both trails.
+
+        failures() does this for one trail. An incident spans two
+        services, so the same question, what failed and in what order,
+        needs the merged view. Filtering after the merge keeps the
+        ordering rule in one place.
+        """
+        return [r for r in self.merged_records(other) if r.outcome == outcome]
+
     def merged_by_resource(
         self, other: "AuditTrail", resource: str
     ) -> list[StoredRecord]:
