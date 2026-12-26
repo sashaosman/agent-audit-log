@@ -44,6 +44,23 @@ def _as_utc(value):
 def _hash(payload: dict) -> str:
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
+def _write_jsonl(path: str, rows) -> int:
+    """Write records as JSONL rows, the shape load_jsonl reads back.
+
+    export_jsonl and export_merged_jsonl both end here; the file
+    format stays in one place so the two exports cannot drift apart.
+    Returns how many records were written.
+    """
+    from pathlib import Path
+
+    rows = list(rows)
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8") as fh:
+        for record in rows:
+            fh.write(json.dumps(asdict(record), sort_keys=True) + "\n")
+    return len(rows)
+
 
 class AuditTrail:
     def __init__(self, sink: Sink | None = None) -> None:
@@ -132,8 +149,6 @@ class AuditTrail:
         # way: hand someone just the tool calls, or just the errors. actor
         # completes the set: hand someone just one agent's slice, which is
         # the cut a per agent review actually asks for.
-        from pathlib import Path
-
         rows = self._records if records is None else records
         if outcome is not None:
             rows = [r for r in rows if r.outcome == outcome]
@@ -142,12 +157,7 @@ class AuditTrail:
             rows = [r for r in rows if r.kind == wanted]
         if actor is not None:
             rows = [r for r in rows if r.actor == actor]
-        out = Path(path)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        with out.open("w", encoding="utf-8") as fh:
-            for record in rows:
-                fh.write(json.dumps(asdict(record), sort_keys=True) + "\n")
-        return len(rows)
+        return _write_jsonl(path, rows)
 
     def counts(self) -> dict:
         """Record counts by kind and by outcome.
@@ -214,6 +224,18 @@ class AuditTrail:
             key=lambda r: (_as_utc(r.timestamp), r.seq),
         )
 
+    def _merged_filtered(
+        self, other: "AuditTrail", field: str, value: str
+    ) -> list[StoredRecord]:
+        """Merged timeline filtered to one value of one field.
+
+        Every merged_by_* below is this: merge first, so the
+        ordering rule stays in merged_records, then keep the rows
+        whose field matches. Filtering after the merge is the
+        invariant each of those methods used to restate.
+        """
+        return [r for r in self.merged_records(other) if getattr(r, field) == value]
+
     def merged_by_actor(
         self, other: "AuditTrail", actor: str
     ) -> list[StoredRecord]:
@@ -224,7 +246,7 @@ class AuditTrail:
         agent do, in order, across both services. Filtering after the
         merge keeps the ordering rule in one place.
         """
-        return [r for r in self.merged_records(other) if r.actor == actor]
+        return self._merged_filtered(other, "actor", actor)
 
     def merged_by_kind(
         self, other: "AuditTrail", kind: EventKind | str
@@ -238,7 +260,7 @@ class AuditTrail:
         after the merge keeps the ordering rule in one place.
         """
         wanted = kind.value if isinstance(kind, EventKind) else kind
-        return [r for r in self.merged_records(other) if r.kind == wanted]
+        return self._merged_filtered(other, "kind", wanted)
 
     def merged_by_outcome(
         self, other: "AuditTrail", outcome: str
@@ -250,7 +272,7 @@ class AuditTrail:
         needs the merged view. Filtering after the merge keeps the
         ordering rule in one place.
         """
-        return [r for r in self.merged_records(other) if r.outcome == outcome]
+        return self._merged_filtered(other, "outcome", outcome)
 
     def merged_by_resource(
         self, other: "AuditTrail", resource: str
@@ -263,7 +285,7 @@ class AuditTrail:
         timestamp order. Filtering after the merge keeps the ordering
         rule in one place.
         """
-        return [r for r in self.merged_records(other) if r.resource == resource]
+        return self._merged_filtered(other, "resource", resource)
 
     def export_merged_jsonl(
         self,
@@ -272,6 +294,7 @@ class AuditTrail:
         actor: str | None = None,
         resource: str | None = None,
         outcome: str | None = None,
+        kind: EventKind | str | None = None,
     ) -> int:
         """Write the merged view of two trails out as one JSONL file.
 
@@ -288,10 +311,11 @@ class AuditTrail:
         the same idea by record instead: everything that touched one
         resource across both services. Pass outcome for the failures
         cut, which is the file an incident review usually opens
-        first. The filters compose.
+        first. Pass kind for the kind cut export_jsonl already had:
+        hand someone just the tool calls, or just the errors, from
+        both services at once; it takes the enum or its string value,
+        like by_kind. The filters compose.
         """
-        from pathlib import Path
-
         rows = self.merged_records(other)
         if actor is not None:
             rows = [r for r in rows if r.actor == actor]
@@ -299,12 +323,10 @@ class AuditTrail:
             rows = [r for r in rows if r.resource == resource]
         if outcome is not None:
             rows = [r for r in rows if r.outcome == outcome]
-        out = Path(path)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        with out.open("w", encoding="utf-8") as fh:
-            for record in rows:
-                fh.write(json.dumps(asdict(record), sort_keys=True) + "\n")
-        return len(rows)
+        if kind is not None:
+            wanted = kind.value if isinstance(kind, EventKind) else kind
+            rows = [r for r in rows if r.kind == wanted]
+        return _write_jsonl(path, rows)
 
     def __len__(self) -> int:
         return len(self._records)

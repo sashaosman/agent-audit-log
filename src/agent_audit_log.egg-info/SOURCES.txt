@@ -2,6 +2,7 @@ README.md
 pyproject.toml
 src/agent_audit_log/__init__.py
 src/agent_audit_log/events.py
+src/agent_audit_log/otel.py
 src/agent_audit_log/sinks.py
 src/agent_audit_log/trail.py
 src/agent_audit_log/verify.py
@@ -23,7 +24,10 @@ tests/test_merged_by_outcome.py
 tests/test_merged_by_resource.py
 tests/test_merged_export.py
 tests/test_merged_export_by_actor.py
+tests/test_merged_export_by_kind.py
+tests/test_merged_export_by_outcome.py
 tests/test_merged_export_by_resource.py
+tests/test_otel_sink.py
 tests/test_queries.py
 tests/test_reload.py
 tests/test_resource_query.py
