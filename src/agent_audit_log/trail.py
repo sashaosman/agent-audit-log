@@ -274,6 +274,19 @@ class AuditTrail:
         """
         return self._merged_filtered(other, "outcome", outcome)
 
+    def merged_by_trace(
+        self, other: "AuditTrail", trace_id: str
+    ) -> list[StoredRecord]:
+        """Merged timeline for just one trace, across both trails.
+
+        by_trace does this inside one trail, and a trace is exactly
+        the thing that crosses services: one request, two trails,
+        and the review wants its steps in order without the rest of
+        the traffic in between. Filtering after the merge keeps the
+        ordering rule in one place.
+        """
+        return self._merged_filtered(other, "trace_id", trace_id)
+
     def merged_by_resource(
         self, other: "AuditTrail", resource: str
     ) -> list[StoredRecord]:
@@ -295,6 +308,7 @@ class AuditTrail:
         resource: str | None = None,
         outcome: str | None = None,
         kind: EventKind | str | None = None,
+        trace_id: str | None = None,
     ) -> int:
         """Write the merged view of two trails out as one JSONL file.
 
@@ -326,6 +340,8 @@ class AuditTrail:
         if kind is not None:
             wanted = kind.value if isinstance(kind, EventKind) else kind
             rows = [r for r in rows if r.kind == wanted]
+        if trace_id is not None:
+            rows = [r for r in rows if r.trace_id == trace_id]
         return _write_jsonl(path, rows)
 
     def __len__(self) -> int:
