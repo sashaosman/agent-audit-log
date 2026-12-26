@@ -15,6 +15,7 @@ agent-audit-verify = "agent_audit_log.verify:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+otel = ["opentelemetry-api>=1.26"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

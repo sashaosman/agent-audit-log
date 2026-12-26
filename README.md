@@ -46,6 +46,19 @@ assert trail.verify()
 print(trail.by_trace("run-42"))
 ```
 
+## Integrations
+
+**OpenTelemetry** (https://github.com/open-telemetry/opentelemetry-python,
+Apache License 2.0). `agent_audit_log.otel.OtelSink` is a sink like
+the JSONL one, except each record is handed to an emitter in the
+shape of the OpenTelemetry Logs API `emit` call: the full record,
+hashes included, as the body, the flat fields as attributes, and a
+severity that follows the outcome (failed is ERROR, the rest INFO).
+The emitter is duck typed, so a real OTel logger and a test fake
+both fit, and nothing here imports OpenTelemetry; install the
+`otel` extra (`pip install agent-audit-log[otel]`) for the real
+API types. No OpenTelemetry code is copied or vendored here.
+
 ## Why hash chaining
 
 Compliance reviews in regulated industries do not accept "the logs say so"
