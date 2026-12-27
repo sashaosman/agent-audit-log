@@ -287,6 +287,18 @@ class AuditTrail:
         """
         return self._merged_filtered(other, "trace_id", trace_id)
 
+    def merged_by_action(
+        self, other: "AuditTrail", action: str
+    ) -> list[StoredRecord]:
+        """Merged timeline for just one action, across both trails.
+
+        The other merged cuts answer who, what kind, and which
+        record. Action is the verb: every read, or every publish,
+        whichever service ran it, in timestamp order. Filtering
+        after the merge keeps the ordering rule in one place.
+        """
+        return self._merged_filtered(other, "action", action)
+
     def merged_by_resource(
         self, other: "AuditTrail", resource: str
     ) -> list[StoredRecord]:
@@ -309,6 +321,7 @@ class AuditTrail:
         outcome: str | None = None,
         kind: EventKind | str | None = None,
         trace_id: str | None = None,
+        action: str | None = None,
     ) -> int:
         """Write the merged view of two trails out as one JSONL file.
 
@@ -342,6 +355,8 @@ class AuditTrail:
             rows = [r for r in rows if r.kind == wanted]
         if trace_id is not None:
             rows = [r for r in rows if r.trace_id == trace_id]
+        if action is not None:
+            rows = [r for r in rows if r.action == action]
         return _write_jsonl(path, rows)
 
     def __len__(self) -> int:
