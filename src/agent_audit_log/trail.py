@@ -327,6 +327,22 @@ class AuditTrail:
         """
         return [r for r in self.merged_records(other) if key in (r.detail or {})]
 
+    def merged_by_detail_value(
+        self, other: "AuditTrail", key: str, value
+    ) -> list[StoredRecord]:
+        """Merged timeline for records where one detail key holds a value.
+
+        merged_by_detail_key answers who recorded a region at all;
+        the follow-up is usually narrower: which steps ran in the eu.
+        Same merged ordering, originals unchanged. Values compare
+        as stored, so a count stays a count and a name stays a name.
+        """
+        return [
+            r
+            for r in self.merged_records(other)
+            if (r.detail or {}).get(key) == value and key in (r.detail or {})
+        ]
+
     def export_merged_jsonl(
         self,
         other: "AuditTrail",
@@ -338,6 +354,7 @@ class AuditTrail:
         trace_id: str | None = None,
         action: str | None = None,
         detail_key: str | None = None,
+        detail_value=None,
     ) -> int:
         """Write the merged view of two trails out as one JSONL file.
 
@@ -375,6 +392,11 @@ class AuditTrail:
             rows = [r for r in rows if r.action == action]
         if detail_key is not None:
             rows = [r for r in rows if detail_key in (r.detail or {})]
+        if detail_value is not None:
+            # narrows the detail_key cut to one value; on its own it
+            # has no key to look up, so it changes nothing
+            if detail_key is not None:
+                rows = [r for r in rows if (r.detail or {}).get(detail_key) == detail_value]
         return _write_jsonl(path, rows)
 
     def __len__(self) -> int:
