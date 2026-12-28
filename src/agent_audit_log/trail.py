@@ -312,6 +312,21 @@ class AuditTrail:
         """
         return self._merged_filtered(other, "resource", resource)
 
+    def merged_by_detail_key(
+        self, other: "AuditTrail", key: str
+    ) -> list[StoredRecord]:
+        """Merged timeline for records carrying one detail key.
+
+        The structured cuts cover the fixed fields. The detail dict
+        is where callers stash the extra context (a model name, a
+        token count, a region), and an incident question often starts
+        there: show me every step that recorded a region, across both
+        services. Presence is the cut, not the value, because the
+        value varies per step. Filtering after the merge keeps the
+        ordering rule in one place.
+        """
+        return [r for r in self.merged_records(other) if key in (r.detail or {})]
+
     def export_merged_jsonl(
         self,
         other: "AuditTrail",
@@ -322,6 +337,7 @@ class AuditTrail:
         kind: EventKind | str | None = None,
         trace_id: str | None = None,
         action: str | None = None,
+        detail_key: str | None = None,
     ) -> int:
         """Write the merged view of two trails out as one JSONL file.
 
@@ -357,6 +373,8 @@ class AuditTrail:
             rows = [r for r in rows if r.trace_id == trace_id]
         if action is not None:
             rows = [r for r in rows if r.action == action]
+        if detail_key is not None:
+            rows = [r for r in rows if detail_key in (r.detail or {})]
         return _write_jsonl(path, rows)
 
     def __len__(self) -> int:
