@@ -209,6 +209,20 @@ class AuditTrail:
             counts[record.outcome] = counts.get(record.outcome, 0) + 1
         return dict(sorted(counts.items()))
 
+    def merged_counts_by_kind(self, other: "AuditTrail") -> dict:
+        """Kind counts for the merged timeline of two trails.
+
+        merged_counts_by_outcome does the outcome cut; this is the
+        other half of counts() for the merged view: what kind of
+        work ran across both services during an incident. Sorted
+        keys, like counts(), so summaries diff cleanly. Neither
+        trail is changed.
+        """
+        counts: dict[str, int] = {}
+        for record in self.merged_records(other):
+            counts[record.kind] = counts.get(record.kind, 0) + 1
+        return dict(sorted(counts.items()))
+
     @classmethod
     def from_jsonl(cls, path: str) -> "AuditTrail":
         """Rebuild a trail from an exported JSONL file.
