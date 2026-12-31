@@ -223,6 +223,24 @@ class AuditTrail:
             counts[record.kind] = counts.get(record.kind, 0) + 1
         return dict(sorted(counts.items()))
 
+    def merged_counts_by_actor(self, other: "AuditTrail") -> dict:
+        """Outcome counts per actor for the merged timeline.
+
+        counts_by_actor does this for one trail. An incident review
+        works off the merged view, so it needs the same cut there:
+        which actor produced the failures, across both services.
+        Sorted at both levels, like counts_by_actor, so summaries
+        diff cleanly. Neither trail is changed.
+        """
+        per_actor: dict[str, dict[str, int]] = {}
+        for record in self.merged_records(other):
+            bucket = per_actor.setdefault(record.actor, {})
+            bucket[record.outcome] = bucket.get(record.outcome, 0) + 1
+        return {
+            actor: dict(sorted(outcomes.items()))
+            for actor, outcomes in sorted(per_actor.items())
+        }
+
     @classmethod
     def from_jsonl(cls, path: str) -> "AuditTrail":
         """Rebuild a trail from an exported JSONL file.
