@@ -241,6 +241,25 @@ class AuditTrail:
             for actor, outcomes in sorted(per_actor.items())
         }
 
+    def merged_counts_by_resource(self, other: "AuditTrail") -> dict:
+        """Outcome counts per resource for the merged timeline.
+
+        counts_by_actor splits the merged view by who. This is the
+        same idea by what got touched: during an incident, one
+        resource drawing most of the failures across both services
+        is the lead, and the per trail totals cannot show it.
+        Sorted at both levels, like merged_counts_by_actor, so
+        summaries diff cleanly. Neither trail is changed.
+        """
+        per_resource: dict[str, dict[str, int]] = {}
+        for record in self.merged_records(other):
+            bucket = per_resource.setdefault(record.resource, {})
+            bucket[record.outcome] = bucket.get(record.outcome, 0) + 1
+        return {
+            resource: dict(sorted(outcomes.items()))
+            for resource, outcomes in sorted(per_resource.items())
+        }
+
     @classmethod
     def from_jsonl(cls, path: str) -> "AuditTrail":
         """Rebuild a trail from an exported JSONL file.
